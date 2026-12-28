@@ -1,0 +1,318 @@
+{
+  "blender_up": "Z",
+  "threejs_up": "Y",
+  "cameras": {
+    "CAM_Exterior_Overview": {
+      "blender_position": [
+        11.8,
+        -11.2,
+        7.6
+      ],
+      "blender_target": [
+        0.0,
+        0.25,
+        0.95
+      ],
+      "threejs_position": [
+        11.8,
+        7.6,
+        11.2
+      ],
+      "threejs_target": [
+        0.0,
+        0.95,
+        -0.25
+      ],
+      "fov_deg": 36
+    },
+    "CAM_LivingRoom": {
+      "blender_position": [
+        0.55,
+        -2.55,
+        1.86
+      ],
+      "blender_target": [
+        -2.78,
+        1.98,
+        1.24
+      ],
+      "threejs_position": [
+        0.55,
+        1.86,
+        2.55
+      ],
+      "threejs_target": [
+        -2.78,
+        1.24,
+        -1.98
+      ],
+      "fov_deg": 48
+    },
+    "CAM_AnalyticsDesk": {
+      "blender_position": [
+        2.25,
+        -0.05,
+        1.56
+      ],
+      "blender_target": [
+        2.68,
+        2.85,
+        1.08
+      ],
+      "threejs_position": [
+        2.25,
+        1.56,
+        0.05
+      ],
+      "threejs_target": [
+        2.68,
+        1.08,
+        -2.85
+      ],
+      "fov_deg": 42
+    },
+    "CAM_MLCorner": {
+      "blender_position": [
+        1.05,
+        -4.45,
+        1.72
+      ],
+      "blender_target": [
+        2.92,
+        -1.25,
+        1.05
+      ],
+      "threejs_position": [
+        1.05,
+        1.72,
+        4.45
+      ],
+      "threejs_target": [
+        2.92,
+        1.05,
+        1.25
+      ],
+      "fov_deg": 46
+    },
+    "CAM_TrophyShelf": {
+      "blender_position": [
+        2.76,
+        0.42,
+        2.02
+      ],
+      "blender_target": [
+        2.82,
+        3.22,
+        1.98
+      ],
+      "threejs_position": [
+        2.76,
+        2.02,
+        -0.42
+      ],
+      "threejs_target": [
+        2.82,
+        1.98,
+        -3.22
+      ],
+      "fov_deg": 38
+    }
+  },
+  "interactive_objects": {
+    "INTERACTIVE_Welcome_Frame": {
+      "blender_center": [
+        -2.74,
+        3.3228,
+        1.94
+      ],
+      "threejs_center": [
+        -2.74,
+        1.94,
+        -3.3228
+      ],
+      "size_xyz_blender": [
+        1.76,
+        0.0695,
+        1.12
+      ],
+      "faces": 109,
+      "verts": 116
+    },
+    "INTERACTIVE_CV_Tablet": {
+      "blender_center": [
+        -2.4167,
+        0.9506,
+        0.6342
+      ],
+      "threejs_center": [
+        -2.4167,
+        0.6342,
+        -0.9506
+      ],
+      "size_xyz_blender": [
+        0.3492,
+        0.2488,
+        0.4284
+      ],
+      "faces": 163,
+      "verts": 172
+    },
+    "INTERACTIVE_GitHub_Sign": {
+      "blender_center": [
+        -4.065,
+        1.26,
+        1.7545
+      ],
+      "threejs_center": [
+        -4.065,
+        1.7545,
+        -1.26
+      ],
+      "size_xyz_blender": [
+        0.18,
+        1.28,
+        0.671
+      ],
+      "faces": 109,
+      "verts": 116
+    },
+    "INTERACTIVE_Monitor_PowerBI": {
+      "blender_center": [
+        2.06,
+        2.86,
+        1.0475
+      ],
+      "threejs_center": [
+        2.06,
+        1.0475,
+        -2.86
+      ],
+      "size_xyz_blender": [
+        0.7061,
+        0.2259,
+        0.575
+      ],
+      "faces": 163,
+      "verts": 172
+    },
+    "INTERACTIVE_Monitor_SQL": {
+      "blender_center": [
+        2.86,
+        2.88,
+        1.0475
+      ],
+      "threejs_center": [
+        2.86,
+        1.0475,
+        -2.88
+      ],
+      "size_xyz_blender": [
+        0.7152,
+        0.2103,
+        0.575
+      ],
+      "faces": 163,
+      "verts": 172
+    },
+    "INTERACTIVE_Laptop_Excel": {
+      "blender_center": [
+        3.5732,
+        2.6893,
+        0.8878
+      ],
+      "threejs_center": [
+        3.5732,
+        0.8878,
+        -2.6893
+      ],
+      "size_xyz_blender": [
+        0.4755,
+        0.4471,
+        0.2555
+      ],
+      "faces": 217,
+      "verts": 228
+    },
+    "INTERACTIVE_Whiteboard_ML": {
+      "blender_center": [
+        2.58,
+        -0.84,
+        0.97
+      ],
+      "threejs_center": [
+        2.58,
+        0.97,
+        0.84
+      ],
+      "size_xyz_blender": [
+        1.361,
+        0.7662,
+        1.94
+      ],
+      "faces": 381,
+      "verts": 436
+    },
+    "INTERACTIVE_Server_Tower": {
+      "blender_center": [
+        3.72,
+        -1.62,
+        0.3135
+      ],
+      "threejs_center": [
+        3.72,
+        0.3135,
+        1.62
+      ],
+      "size_xyz_blender": [
+        0.4937,
+        0.6854,
+        0.627
+      ],
+      "faces": 646,
+      "verts": 708
+    },
+    "INTERACTIVE_Trophy_Hackathon": {
+      "blender_center": [
+        3.38,
+        3.25,
+        1.8965
+      ],
+      "threejs_center": [
+        3.38,
+        1.8965,
+        -3.25
+      ],
+      "size_xyz_blender": [
+        0.316,
+        0.2266,
+        0.425
+      ],
+      "faces": 1342,
+      "verts": 1452
+    },
+    "INTERACTIVE_Cert_Frame_ALX": {
+      "blender_center": [
+        2.28,
+        3.3063,
+        2.02
+      ],
+      "threejs_center": [
+        2.28,
+        2.02,
+        -3.3063
+      ],
+      "size_xyz_blender": [
+        0.86,
+        0.0525,
+        0.63
+      ],
+      "faces": 109,
+      "verts": 116
+    }
+  },
+  "stats": {
+    "verts": 14772,
+    "faces": 13548,
+    "tris": 27956
+  }
+}

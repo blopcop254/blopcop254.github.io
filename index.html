@@ -1,0 +1,850 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dickens Oduor â€” Interactive 3D Data Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --navy: #0f1e2e;
+      --slate: #1e3044;
+      --teal: #0e9aa7;
+      --cyan: #38bdf8;
+      --cream: #faf7f2;
+      --glass: rgba(255, 255, 255, 0.78);
+      --glass-dark: rgba(15, 30, 46, 0.82);
+      --border: rgba(15, 30, 46, 0.12);
+      --shadow: 0 18px 48px rgba(15, 30, 46, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #dce9f4 0%, #eef3f7 55%, #e6eaee 100%);
+      color: var(--navy);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Loading overlay */
+    #loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: linear-gradient(180deg, #e7f0f7 0%, #f4f6f8 100%);
+      z-index: 50;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 3px solid rgba(14, 154, 167, 0.2);
+      border-top-color: var(--teal);
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loader p { font-size: 14px; font-weight: 600; color: var(--slate); letter-spacing: 0.02em; }
+
+    /* Top Header */
+    .topbar {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      z-index: 10;
+      max-width: calc(100vw - 32px);
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      padding-right: 16px;
+      border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .brand-name { font-size: 14px; font-weight: 800; letter-spacing: 0.08em; color: var(--navy); }
+    .brand-role { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; color: var(--teal); text-transform: uppercase; }
+    .nav-hint {
+      font-size: 12px;
+      color: var(--slate);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .nav-hint strong { color: var(--navy); }
+    .reset-btn {
+      border: none;
+      background: var(--navy);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+    .reset-btn:hover { background: var(--teal); transform: translateY(-1px); }
+
+    /* Bottom Camera Dock */
+    .dock {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px;
+      border-radius: 999px;
+      background: var(--glass-dark);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 18px 42px rgba(15, 30, 46, 0.28);
+      z-index: 10;
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+    }
+    .dock button {
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.78);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .dock button:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+    .dock button.active {
+      background: var(--teal);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(14, 154, 167, 0.45);
+    }
+
+    /* Interactive object tooltip */
+    #tooltip {
+      position: fixed;
+      pointer-events: none;
+      padding: 8px 13px;
+      border-radius: 10px;
+      background: var(--glass-dark);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 10px 26px rgba(15, 30, 46, 0.28);
+      transform: translate(-50%, -135%);
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      z-index: 20;
+      white-space: nowrap;
+    }
+    #tooltip span {
+      display: block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      color: var(--cyan);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+    #tooltip.visible { opacity: 1; }
+
+    /* Compact Left Status Pill */
+    .badge {
+      position: fixed;
+      bottom: 24px;
+      left: 20px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--slate);
+      line-height: 1.45;
+      box-shadow: 0 8px 24px rgba(15, 30, 46, 0.08);
+      z-index: 9;
+    }
+    .badge b { color: var(--navy); }
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    /* Info Drawer / Modal */
+    .modal-panel {
+      position: fixed;
+      top: 86px;
+      right: 22px;
+      width: min(390px, calc(100vw - 32px));
+      max-height: calc(100vh - 170px);
+      overflow-y: auto;
+      padding: 22px 22px 20px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(15, 30, 46, 0.18);
+      z-index: 30;
+      transform: translateX(28px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .modal-panel.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(15, 30, 46, 0.08);
+      color: var(--navy);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-close:hover { background: rgba(15, 30, 46, 0.15); }
+    .modal-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--teal);
+      background: rgba(14, 154, 167, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .modal-title { font-size: 20px; font-weight: 800; color: var(--navy); margin-bottom: 8px; padding-right: 26px; }
+    .modal-mesh {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: #64748b;
+      margin-bottom: 12px;
+    }
+    .modal-desc { font-size: 13.5px; line-height: 1.6; color: #334155; margin-bottom: 14px; }
+    .modal-img {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      display: block;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: #f1f5f9;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .stat-val { font-size: 16px; font-weight: 800; color: var(--navy); }
+    .stat-lbl { font-size: 10.5px; font-weight: 600; color: #64748b; margin-top: 2px; }
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn-primary, .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+    .btn-primary { background: var(--teal); color: #fff; }
+    .btn-secondary { background: rgba(15, 30, 46, 0.08); color: var(--navy); }
+    .btn-primary:hover, .btn-secondary:hover { transform: translateY(-1px); opacity: 0.92; }
+
+    @media (max-width: 780px) {
+      .nav-hint, .badge { display: none; }
+      .brand { border-right: none; padding-right: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loader">
+    <div class="spinner"></div>
+    <p>Loading Dickens Oduor 3D Studioâ€¦</p>
+  </div>
+
+  <div id="canvas-container"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-name">DICKENS ODUOR</span>
+      <span class="brand-role">Data Analytics &amp; Science</span>
+    </div>
+    <span class="nav-hint">Drag to orbit Â· Scroll to zoom Â· <strong>Click glowing objects</strong></span>
+    <button class="reset-btn" id="btn-reset">Reset View</button>
+  </header>
+
+  <aside class="badge" id="scene-badge">
+    <span class="dot"></span><b>GLB Loaded</b><br />
+    <span id="badge-stats">Initializingâ€¦</span>
+  </aside>
+
+  <nav class="dock" aria-label="Studio camera zones">
+    <button data-cam="CAM_Exterior_Overview" class="active">Overview</button>
+    <button data-cam="CAM_LivingRoom">Living Room</button>
+    <button data-cam="CAM_AnalyticsDesk">Analytics Desk</button>
+    <button data-cam="CAM_MLCorner">ML Corner</button>
+    <button data-cam="CAM_TrophyShelf">Achievements</button>
+  </nav>
+
+  <div id="tooltip"></div>
+
+  <section class="modal-panel" id="modal" aria-live="polite">
+    <button class="modal-close" id="modal-close" aria-label="Close panel">Ã—</button>
+    <div class="modal-tag" id="modal-tag"></div>
+    <h2 class="modal-title" id="modal-title"></h2>
+    <div class="modal-mesh" id="modal-mesh"></div>
+    <img class="modal-img" id="modal-img" alt="" style="display:none" />
+    <p class="modal-desc" id="modal-desc"></p>
+    <div class="stat-grid" id="modal-stats"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </section>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+    // Metadata for every interactive mesh exported from Blender
+    const INTERACTIVE_INFO = {
+      INTERACTIVE_Welcome_Frame: {
+        tag: "Zone 1 Â· Welcome & Bio",
+        title: "Dickens Oduor â€” Data Analyst",
+        cam: "CAM_LivingRoom",
+        desc: "Based in Nairobi, Kenya and trained through the ALX Data Analytics Program. I turn messy real-world datasets into clean pipelines, audit-ready SQL, executive Power BI dashboards, and compelling data stories.",
+        stats: [
+          { val: "4+", lbl: "Featured Projects" },
+          { val: "60K+", lbl: "SQL Survey Rows" },
+          { val: "Nairobi", lbl: "Kenya" },
+          { val: "ALX", lbl: "Data Analytics" }
+        ],
+        links: [
+          { label: "LinkedIn Profile", url: "https://www.linkedin.com/in/dickens-oduor-9928453b2/", primary: true },
+          { label: "GitHub Profile", url: "https://github.com/blopcop254", primary: false }
+        ]
+      },
+      INTERACTIVE_CV_Tablet: {
+        tag: "Zone 1 Â· Resume",
+        title: "Curriculum Vitae (CV)",
+        cam: "CAM_LivingRoom",
+        desc: "Wire this button to your real PDF resume file inside your web app's public folder (e.g., /Dickens_Oduor_CV.pdf) to trigger an instant download when visitors click the coffee-table tablet.",
+        stats: [
+          { val: "SQL Â· BI", lbl: "Core Stack" },
+          { val: "Python", lbl: "ML & Notebooks" }
+        ],
+        links: [
+          { label: "View LinkedIn", url: "https://www.linkedin.com/in/dickens-oduor-9928453b2/", primary: true }
+        ]
+      },
+      INTERACTIVE_GitHub_Sign: {
+        tag: "Zone 1 Â· Code",
+        title: "GitHub â€” @blopcop254",
+        cam: "CAM_LivingRoom",
+        desc: "Explore all public repositories spanning Power BI dashboards, MySQL investigation scripts, and Google Sheets water-access trend analyses.",
+        stats: [
+          { val: "blopcop254", lbl: "GitHub Handle" },
+          { val: "Public", lbl: "Open Portfolio" }
+        ],
+        links: [
+          { label: "Open GitHub", url: "https://github.com/blopcop254", primary: true }
+        ]
+      },
+      INTERACTIVE_Monitor_PowerBI: {
+        tag: "Zone 2 Â· Power BI",
+        title: "Maji Ndogo Water â€” Funds Tracker",
+        cam: "CAM_AnalyticsDesk",
+        img: "./textures/maji_ndogo_powerbi_raw.png",
+        desc: "Three-stage Power BI project following Maji Ndogo from a national water survey through province-by-province diagnostics to a final improvement funds & vendor tracker using DAX, Power Query, shape maps, and key influencers.",
+        stats: [
+          { val: "3 Stages", lbl: ".pbix Dashboards" },
+          { val: "DAX + PQ", lbl: "Modelling & ETL" }
+        ],
+        links: [
+          { label: "View Power BI Repo", url: "https://github.com/blopcop254/maji-ndogo-power-BI", primary: true }
+        ]
+      },
+      INTERACTIVE_Monitor_SQL: {
+        tag: "Zone 2 Â· MySQL",
+        title: "Maji Ndogo Water Crisis (SQL)",
+        cam: "CAM_AnalyticsDesk",
+        desc: "Four-stage MySQL investigation of ~60,000 water survey records across 8 relational tables. Combines cleaning, window functions, pivoting with CASE, multi-table JOINs, CTEs, and an independent auditor cross-check that flagged 4 suspicious records.",
+        stats: [
+          { val: "94%", lbl: "Auditor Agreement" },
+          { val: "43%", lbl: "Rely on Shared Taps" },
+          { val: "45%", lbl: "Broken Home Taps" },
+          { val: "28%", lbl: "Clean Wells Only" }
+        ],
+        links: [
+          { label: "View SQL Repo", url: "https://github.com/blopcop254/maji-ndogo", primary: true }
+        ]
+      },
+      INTERACTIVE_Laptop_Excel: {
+        tag: "Zone 2 Â· Spreadsheets",
+        title: "Global Access to Water (2015â€“2020)",
+        cam: "CAM_AnalyticsDesk",
+        img: "./textures/water_bubble_raw.png",
+        desc: "Two Google Sheets studies analyzing basic drinking water access globally: Annual Rate of Change (ARC) across 7 world regions and a 2020 distribution breakdown revealing wide rural vs. urban access inequality.",
+        stats: [
+          { val: "0.48", lbl: "Avg Rural ARC" },
+          { val: "0.15", lbl: "Avg Urban ARC" },
+          { val: "7.79B", lbl: "2020 Pop. Tracked" },
+          { val: "7 Regions", lbl: "Pivot Analysis" }
+        ],
+        links: [
+          { label: "2015â€“2020 Trends Repo", url: "https://github.com/blopcop254/Access-to-water-200-2020-", primary: true },
+          { label: "2020 EDA Repo", url: "https://github.com/blopcop254/water-access-2020", primary: false }
+        ]
+      },
+      INTERACTIVE_Whiteboard_ML: {
+        tag: "Zone 3 Â· Python & ML",
+        title: "Python, marimo & Kaggle ML",
+        cam: "CAM_MLCorner",
+        desc: "Dedicated workspace zone for reactive Python notebooks (marimo), feature engineering, cross-validated ML experiments, and Kaggle workflows. Swap in your favorite notebook links as projects ship.",
+        stats: [
+          { val: "marimo", lbl: "Reactive Notebooks" },
+          { val: "Kaggle", lbl: "ML Experiments" }
+        ],
+        links: [
+          { label: "Python First Project", url: "https://github.com/blopcop254/python-first-project", primary: true }
+        ]
+      },
+      INTERACTIVE_Server_Tower: {
+        tag: "Zone 3 Â· Compute Corner",
+        title: "Analytics & ML Workstation",
+        cam: "CAM_MLCorner",
+        desc: "Stylized compute tower representing the local Python, SQL, and Power BI modeling environment. Ready to link to live demos, APIs, or reproducible GitHub Actions workflows.",
+        stats: [
+          { val: "MySQL", lbl: "Relational Store" },
+          { val: "Power BI", lbl: "BI Engine" }
+        ],
+        links: [
+          { label: "All GitHub Repos", url: "https://github.com/blopcop254?tab=repositories", primary: true }
+        ]
+      },
+      INTERACTIVE_Trophy_Hackathon: {
+        tag: "Zone 4 Â· Recognition",
+        title: "Hackathon Placement Trophy",
+        cam: "CAM_TrophyShelf",
+        desc: "Highlights competitive data storytelling and rapid problem-solving under hackathon deadlines â€” update this card with your exact team, date, and case study write-up.",
+        stats: [
+          { val: "ALX", lbl: "Hackathon" },
+          { val: "Top Finish", lbl: "Data Track" }
+        ],
+        links: [
+          { label: "Connect on LinkedIn", url: "https://www.linkedin.com/in/dickens-oduor-9928453b2/", primary: true }
+        ]
+      },
+      INTERACTIVE_Cert_Frame_ALX: {
+        tag: "Zone 4 Â· Credentials",
+        title: "ALX Data Analytics & Ambassador",
+        cam: "CAM_TrophyShelf",
+        desc: "Completed the ALX Data Analytics Program covering SQL, Spreadsheets, Power BI, and executive storytelling, alongside community leadership as a Chatroom Ambassador.",
+        stats: [
+          { val: "ALX", lbl: "Data Analytics" },
+          { val: "Lead", lbl: "Chatroom Ambassador" }
+        ],
+        links: [
+          { label: "Verify on LinkedIn", url: "https://www.linkedin.com/in/dickens-oduor-9928453b2/", primary: true }
+        ]
+      }
+    };
+
+    const SHORT_LABELS = {
+      INTERACTIVE_Welcome_Frame: "Welcome & Bio",
+      INTERACTIVE_CV_Tablet: "Download CV",
+      INTERACTIVE_GitHub_Sign: "GitHub Â· blopcop254",
+      INTERACTIVE_Monitor_PowerBI: "Power BI Â· Maji Ndogo",
+      INTERACTIVE_Monitor_SQL: "MySQL Â· Audit Analysis",
+      INTERACTIVE_Laptop_Excel: "Sheets Â· Water Access",
+      INTERACTIVE_Whiteboard_ML: "Python & ML Board",
+      INTERACTIVE_Server_Tower: "ML Server Tower",
+      INTERACTIVE_Trophy_Hackathon: "Hackathon Trophy",
+      INTERACTIVE_Cert_Frame_ALX: "ALX Certificate"
+    };
+
+    // Scene setup
+    const container = document.getElementById("canvas-container");
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(11.8, 7.6, 11.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.90;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    // Subtle soft IBL environment for realistic brass/wood/monitor reflections
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.35;
+
+    // Balanced daylight + ambient fill so interior stays bright & inviting
+    const hemi = new THREE.HemisphereLight(0xf3f7fb, 0xcab092, 0.85);
+    scene.add(hemi);
+
+    const keyDir = new THREE.DirectionalLight(0xfff3dc, 1.55);
+    keyDir.position.set(6, 10, -7);
+    keyDir.castShadow = true;
+    keyDir.shadow.mapSize.set(2048, 2048);
+    keyDir.shadow.camera.near = 1;
+    keyDir.shadow.camera.far = 30;
+    keyDir.shadow.camera.left = -8;
+    keyDir.shadow.camera.right = 8;
+    keyDir.shadow.camera.top = 8;
+    keyDir.shadow.camera.bottom = -8;
+    keyDir.shadow.bias = -0.0005;
+    scene.add(keyDir);
+
+    const frontFill = new THREE.DirectionalLight(0xeef5fc, 0.65);
+    frontFill.position.set(7, 5, 9);
+    scene.add(frontFill);
+
+    // OrbitControls
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI / 2 - 0.05;
+    controls.minDistance = 1.6;
+    controls.maxDistance = 24;
+    controls.target.set(0, 0.95, -0.25);
+    controls.update();
+
+    // Camera transition state
+    let camMarkers = {};
+    let lerpActive = false;
+    const goalPos = new THREE.Vector3();
+    const goalTarget = new THREE.Vector3();
+    let goalFov = 36;
+
+    // Stop camera lerp immediately if the user grabs orbit controls
+    controls.addEventListener("start", () => { lerpActive = false; });
+
+    function flyToMarker(name) {
+      const m = camMarkers[name];
+      if (!m) return;
+      goalPos.fromArray(m.threejs_position);
+      goalTarget.fromArray(m.threejs_target);
+      goalFov = m.fov_deg || 40;
+      lerpActive = true;
+      document.querySelectorAll(".dock button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.cam === name);
+      });
+    }
+
+    // Raycasting setup
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const interactiveRoots = new Map(); // mesh -> canonical INTERACTIVE_* name
+    let hoveredName = null;
+    const savedEmissive = new Map();
+    const tooltip = document.getElementById("tooltip");
+
+    function findInteractiveName(obj) {
+      let cur = obj;
+      while (cur) {
+        if (cur.name && Object.prototype.hasOwnProperty.call(INTERACTIVE_INFO, cur.name)) {
+          return cur.name;
+        }
+        cur = cur.parent;
+      }
+      // Fallback: strip trailing glTF primitive suffix (_1, _2, ...)
+      cur = obj;
+      while (cur) {
+        if (cur.name && cur.name.startsWith("INTERACTIVE_")) {
+          const base = cur.name.replace(/_\d+$/, "");
+          if (Object.prototype.hasOwnProperty.call(INTERACTIVE_INFO, base)) return base;
+          return cur.name;
+        }
+        cur = cur.parent;
+      }
+      return null;
+    }
+
+    function setHighlight(name, on) {
+      if (!name || !interactiveRoots.has(name)) return;
+      for (const mesh of interactiveRoots.get(name)) {
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        mats.forEach((mat) => {
+          if (!mat || !mat.emissive) return;
+          if (on) {
+            if (!savedEmissive.has(mat)) {
+              savedEmissive.set(mat, { color: mat.emissive.clone(), intensity: mat.emissiveIntensity });
+            }
+            // Subtle teal rim hover tint without blowing out bright screen textures
+            if (mat.map) {
+              mat.emissiveIntensity = Math.max(savedEmissive.get(mat).intensity, 0.95);
+            } else {
+              mat.emissive.setHex(0x0e9aa7);
+              mat.emissiveIntensity = 0.28;
+            }
+          } else if (savedEmissive.has(mat)) {
+            const prev = savedEmissive.get(mat);
+            mat.emissive.copy(prev.color);
+            mat.emissiveIntensity = prev.intensity;
+          }
+        });
+      }
+    }
+
+    // Modal wiring
+    const modal = document.getElementById("modal");
+    const mTag = document.getElementById("modal-tag");
+    const mTitle = document.getElementById("modal-title");
+    const mMesh = document.getElementById("modal-mesh");
+    const mImg = document.getElementById("modal-img");
+    const mDesc = document.getElementById("modal-desc");
+    const mStats = document.getElementById("modal-stats");
+    const mActions = document.getElementById("modal-actions");
+
+    function openModal(name) {
+      const info = INTERACTIVE_INFO[name];
+      if (!info) return;
+      mTag.textContent = info.tag;
+      mTitle.textContent = info.title;
+      mMesh.textContent = name;
+      mDesc.textContent = info.desc;
+      if (info.img) {
+        mImg.src = info.img;
+        mImg.alt = info.title;
+        mImg.style.display = "block";
+      } else {
+        mImg.style.display = "none";
+      }
+      mStats.innerHTML = (info.stats || [])
+        .map((s) => `<div class="stat"><div class="stat-val">${s.val}</div><div class="stat-lbl">${s.lbl}</div></div>`)
+        .join("");
+      mActions.innerHTML = "";
+      (info.links || []).forEach((lk) => {
+        const a = document.createElement("a");
+        a.href = lk.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.className = lk.primary ? "btn-primary" : "btn-secondary";
+        a.textContent = lk.label + " â†—";
+        mActions.appendChild(a);
+      });
+      modal.classList.add("open");
+      if (info.cam) flyToMarker(info.cam);
+    }
+
+    document.getElementById("modal-close").addEventListener("click", () => modal.classList.remove("open"));
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      modal.classList.remove("open");
+      flyToMarker("CAM_Exterior_Overview");
+    });
+
+    document.querySelectorAll(".dock button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        modal.classList.remove("open");
+        flyToMarker(btn.dataset.cam);
+      });
+    });
+
+    // Pointer move / click raycasting
+    let pointerDownPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener("pointermove", (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const targets = [];
+      interactiveRoots.forEach((arr) => targets.push(...arr));
+      const hits = raycaster.intersectObjects(targets, false);
+      const hitName = hits.length ? findInteractiveName(hits[0].object) : null;
+
+      if (hitName !== hoveredName) {
+        if (hoveredName) setHighlight(hoveredName, false);
+        hoveredName = hitName;
+        if (hoveredName) setHighlight(hoveredName, true);
+      }
+
+      if (hoveredName) {
+        renderer.domElement.style.cursor = "pointer";
+        tooltip.innerHTML = `${SHORT_LABELS[hoveredName] || hoveredName}<span>${hoveredName}</span>`;
+        tooltip.style.left = `${e.clientX}px`;
+        tooltip.style.top = `${e.clientY}px`;
+        tooltip.classList.add("visible");
+      } else {
+        renderer.domElement.style.cursor = "grab";
+        tooltip.classList.remove("visible");
+      }
+    });
+
+    renderer.domElement.addEventListener("pointerup", (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6) return; // ignore orbit drags
+      if (hoveredName) openModal(hoveredName);
+    });
+
+    // Load markers JSON + GLB
+    Promise.all([
+      fetch("./camera_markers.json").then((r) => r.json()),
+      new Promise((resolve, reject) => {
+        new GLTFLoader().load("./portfolio_house.glb", resolve, undefined, reject);
+      })
+    ])
+      .then(([markers, gltf]) => {
+        camMarkers = markers.cameras || {};
+        const root = gltf.scene;
+
+        let meshCount = 0;
+        root.traverse((obj) => {
+          // Disable raw Blender punctual lights because Three.js key+hemi rig gives cleaner soft shadows
+          if (obj.isLight) {
+            obj.intensity = obj.type === "PointLight" ? Math.min(obj.intensity * 0.08, 1.4) : 0;
+            return;
+          }
+          if (!obj.isMesh) return;
+          meshCount++;
+          obj.castShadow = !obj.name.includes("ARCH_Window_Glass") && !obj.name.includes("ARCH_Floor");
+          obj.receiveShadow = true;
+
+          const iName = findInteractiveName(obj);
+          if (iName) {
+            // Clone shared materials on interactive objects so hover glow stays isolated
+            obj.material = Array.isArray(obj.material)
+              ? obj.material.map((m) => m.clone())
+              : obj.material.clone();
+            if (!interactiveRoots.has(iName)) interactiveRoots.set(iName, []);
+            interactiveRoots.get(iName).push(obj);
+          }
+
+          // Clean crisp filtering & glare control for UI screen textures
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => {
+            if (m && m.map) {
+              m.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+              m.roughness = 0.65;
+              m.envMapIntensity = 0.12;
+              m.needsUpdate = true;
+            }
+          });
+        });
+
+        scene.add(root);
+        flyToMarker("CAM_Exterior_Overview");
+        // Snap immediately on first frame
+        camera.position.copy(goalPos);
+        controls.target.copy(goalTarget);
+        camera.fov = goalFov;
+        camera.updateProjectionMatrix();
+        lerpActive = false;
+
+        const tris = markers.stats?.tris ?? 27956;
+        document.getElementById("badge-stats").textContent =
+          `${tris.toLocaleString()} tris Â· ${interactiveRoots.size} interactive Â· ${meshCount} primitives`;
+        document.getElementById("loader").classList.add("hidden");
+      })
+      .catch((err) => {
+        console.error("Failed to load scene:", err);
+        document.querySelector("#loader p").textContent = "Error loading portfolio_house.glb â€” check console.";
+      });
+
+    // Resize handling
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Render loop
+    function animate() {
+      requestAnimationFrame(animate);
+      if (lerpActive) {
+        camera.position.lerp(goalPos, 0.08);
+        controls.target.lerp(goalTarget, 0.08);
+        camera.fov = THREE.MathUtils.lerp(camera.fov, goalFov, 0.08);
+        camera.updateProjectionMatrix();
+        if (camera.position.distanceTo(goalPos) < 0.02 && controls.target.distanceTo(goalTarget) < 0.02) {
+          lerpActive = false;
+        }
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
