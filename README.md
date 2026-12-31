@@ -1,4 +1,4 @@
-# Dickens Oduor — Interactive 3D Data Analytics Portfolio
+# Dickens Oduor — Interactive 3D Data Science/Analytics Portfolio
 
 An interactive, web-ready 3D studio apartment portfolio built in **Blender 4.4** and rendered in **Three.js**, showcasing SQL, Power BI, Google Sheets / Excel, and Python/ML projects.
 
